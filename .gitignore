@@ -8,6 +8,9 @@ src/other/
 src/tools/
 .DS_Store
 
+.cache/
+.clang-tidy
+
 ## for C++
 # Prerequisites
 *.d

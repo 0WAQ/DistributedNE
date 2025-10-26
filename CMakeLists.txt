@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.5)
 project(DistributedNE)
 
 set(CMAKE_CXX_COMPILER mpic++)
-set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++11 -O3 -D_GLIBCXX_PARALLEL -fopenmp")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -std=c++23 -O3 -D_GLIBCXX_PARALLEL -fopenmp")
 
 add_compile_options(-g)
 add_compile_options(-DNDEBUG)
@@ -16,9 +16,17 @@ add_compile_options(-DNDEBUG)
 #
 ####################################
 
-find_library(MPI Names mpi PATHS)
-message(STATUS "${emph}mpi ${emphoff} ${MPI}")
+# LocationByValue MPI
+message("Finding MPI")
+find_package(MPI REQUIRED)
+message(STATUS "MPI include dir: ${MPI_CXX_INCLUDE_PATH}")
+message(STATUS "MPI libs: ${MPI_CXX_LIBRARIES}")
+message(STATUS "MPI executable: ${MPIEXEC_EXECUTABLE}")
 
-include_directories(. include ${CMAKE_BINARY_DIR}/include)
+# find_library(MPI Names mpi PATHS)
+
+# message(STATUS "${emph}mpi ${emphoff} ${MPI}")
+
+include_directories(./include)
 add_executable(DistributedNE src/main.cpp)
-target_link_libraries(DistributedNE ${MPI})
+target_link_libraries(DistributedNE MPI::MPI_CXX)

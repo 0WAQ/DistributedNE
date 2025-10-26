@@ -9,7 +9,6 @@
  */
 
 #include <iomanip>
-#include <queue>
 #include <unordered_set>
 #include <unistd.h>
 
@@ -20,23 +19,25 @@
 #include "type.hpp"
 
 int main(int argc, char** argv) {
+
   /* Init MPI configuration */
   int THR_SUPPORT = 0;
   MPI_Init_thread(&argc, &argv, MPI_THREAD_MULTIPLE, &THR_SUPPORT);
   int rankSize, rank;
-  MPI_Comm_size(MPI_COMM_WORLD, &rankSize);
-  MPI_Comm_rank(MPI_COMM_WORLD, &rank);
+  MPI_Comm_size(MPI_COMM_WORLD, &rankSize); /* 总进程数 */
+  MPI_Comm_rank(MPI_COMM_WORLD, &rank); /* 当前进程ID (0 ~ rankSize-1) */
+
   /* Init Threads */
   int numThr = 1;
   if (getenv("OMP_NUM_THREADS")) {
-    numThr = std::atoi(getenv("OMP_NUM_THREADS"));
+    numThr = std::atoi(getenv("OMP_NUM_THREADS"));  /* 从环境变量获取线程数 */
   }
   omp_set_num_threads(numThr);
 
   /* Get Options */
-  double expandRatio = 0.1;
   int opt;
-  bool DRYRUN = false;
+  double expandRatio = 0.1; /* 扩展比率 (每次扩边选择边界定点数的10%) */
+  bool DRYRUN = false;  /* 是否仅运行不输出结果 */
   bool waitForEnter = false;
   while ((opt = getopt(argc, argv, "hvde:b:ms:w")) != -1) {
     switch (opt) {
@@ -112,7 +113,7 @@ int main(int argc, char** argv) {
     }
   }
 
-  if (rankSize > P_BITS_SIZE*sizeof(uint64_t)*8) {
+  if (rankSize > P_BITS_SIZE * sizeof(uint64_t) * 8) {
     if (rank == 0) {
       std::cerr << "!!! Partition size is too Large. Max Partition Size is !!!!!" << P_BITS_SIZE * sizeof(VertT) * 8
                 << std::endl;
@@ -134,12 +135,12 @@ int main(int argc, char** argv) {
   /* Init Distributed Graph */
   double initStart = MPI_Wtime();
   if (rank == 0) std::cout << "Initialization Start." << std::endl;
-  MetaD::init(rankSize, rank);
+  MetaD::init(rankSize, rank);  /* 初始化元数据 (进程信息等) */
   DistributedGraph graph;
-  graph.init(inputFile, rank, rankSize, numThr);
+  graph.init(inputFile, rank, rankSize, numThr);  /* 初始化并加载图数据 */
 
   DistributedAllocator alloc;
-  alloc.init(rank, rankSize, &graph);
+  alloc.init(rank, rankSize, &graph); /* 初始化分区分配器 */
   double initEnd = MPI_Wtime();
   if (rank == 0) std::cout << "Initialization Finish. Time (sec): " << (initEnd - initStart) << std::endl;
 
@@ -163,7 +164,8 @@ int main(int argc, char** argv) {
   }
 
   /* Set thresholds */
-  EdgeNum localEdgeNumThreshold = (graph.numDEdges() / rankSize) * BALANCE_FACTOR;
+  EdgeNum localEdgeNumThreshold /* 当前进程允许分配的最大边数 */
+            = (graph.numDEdges() / rankSize) * BALANCE_FACTOR;
   EdgeNum addEdgeNum = 0;
 
   std::unordered_set<VertT> replcaVert;
@@ -173,7 +175,7 @@ int main(int argc, char** argv) {
   }
 
   /* Iteration */
-  BoundaryQueue boundary;
+  BoundaryQueue boundary; /* 边界队列 */
   double start = MPI_Wtime();
   if (rank == 0) {
     std::cout << "!!!!!!!!!! Compute Partition !!!!!!!!!!!!!" << std::endl;
@@ -184,6 +186,7 @@ int main(int argc, char** argv) {
     VertT numExpand = expandRatio * boundary.size() < 1 ? 1 : expandRatio * boundary.size();
 
     if (boundary.size() == 0) {
+      /* 边界队列为空, 随即扩展(初始阶段或无可用边界顶点) */
       if (graph.allocDirectedEdges(rank) < localEdgeNumThreshold) {
         alloc.expandRandom();
       }
@@ -191,25 +194,26 @@ int main(int argc, char** argv) {
       for (VertT i = 0; i < numExpand; ++i) {
         /* For edge balance */
         if (graph.allocDirectedEdges(rank) + addEdgeNum > localEdgeNumThreshold) {
+          /* 超过负载阈值, 停止扩边 */
           break;
         }
 
         /* Get from boundary */
         if (boundary.size() == 0) { break; }
-        VertT x = boundary.smallestValuedID();
+        VertT x = boundary.smallestValuedID();  /* 选剩余邻边最少的顶点 (贪心策略) */
         boundary.popSmallest();
-        alloc.bufferExpandVertex(x);
+        alloc.bufferExpandVertex(x);  /* 缓存带扩展的顶点 */
       }
     }
 
     /* Expand Boundary */
-    alloc.expandBoundary();
+    alloc.expandBoundary(); /* 扩展选中的顶点, 分配其邻边到当前进程 */
 
     /* Update new boundaries */
     alloc.updateBoundary(boundary, replcaVert);
 
     /* Check termination */
-    EdgeNum sumRestEdges = graph.sumRestDirectedEdges();
+    EdgeNum sumRestEdges = graph.sumRestDirectedEdges();  /* 图中剩余的未分配的边数 */
     if (sumRestEdges == 0 || sumRestEdges > graph.numEdges() * 2) {
       break;
     }
@@ -240,11 +244,11 @@ int main(int argc, char** argv) {
   double end = MPI_Wtime();
 
   /* Analyze Result */
-  EdgeNum numReplica = alloc.numReplica();
+  EdgeNum numReplica = alloc.numReplica();  /* 总顶点复制数 */
   EdgeNum numInitReplica = 0;
   VertT maxReplica;
   VertT localReplica;
-  double balanceScore;
+  double balanceScore;  /* 边平衡分数 (各进程边数差异) */
   if (VERBOSE) {
     numInitReplica = alloc.numInitReplica();
     localReplica = alloc.numLocalReplica();

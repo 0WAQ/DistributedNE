@@ -17,6 +17,7 @@
 #include "dgraph.hpp"
 #include "com.hpp"
 #include "profiler.hpp"
+#include "boundary_q.hpp"
 
 class DistributedAllocator {
   Communicator com_;
@@ -211,11 +212,18 @@ bool DistributedAllocator::checkResult() {
   EdgeNum edgeCount = 0;
   edgeCount = edges_.size();
 
-  MPI_Allreduce(&edgeCount, &total, 1, MPI_EDGE_NUM, MPI_SUM, MPI_COMM_WORLD);
+  MPI_Allreduce(&edgeCount,
+                &total,
+                1,
+                MPI_EDGE_NUM,
+                MPI_SUM,
+                MPI_COMM_WORLD);
 
   if (total != graph_->numEdges()) {
     if (rank_ == 0) {
-      std::cerr << "Error total edges: " << total << " actual: " << graph_->numEdges() << std::endl;
+      std::cerr << "Error total edges: " << total
+                << " actual: " << graph_->numEdges()
+                << std::endl;
     }
     return false;
   }
@@ -228,7 +236,10 @@ void DistributedAllocator::outputResult(const std::string& fName) {
   /* use std::io */
   std::string outfile_name = fName + "." + std::to_string(rankSize_) + ".pedges";
   if (rank_ == 0) {
-    std::cout << "<<<< Start to Output Result to  " << outfile_name << " >>>>"<< std::endl;
+    std::cout << "<<<< Start to Output Result to  "
+              << outfile_name
+              << " >>>>"
+              << std::endl;
     std::cout << " Rank ... ";
   }
   for (int r = 0; r < rankSize_; ++r) {
@@ -242,7 +253,9 @@ void DistributedAllocator::outputResult(const std::string& fName) {
         oFile.open(outfile_name, std::ios::app);
       }
       for (auto it = edges_.begin(); it != edges_.end(); ++it) {
-        oFile << it->from_ << " " << it->to_ << " " << rank_ << "\n";
+        oFile << it->from_ << " "
+              << it->to_ << " "
+              << rank_ << "\n";
       }
       oFile.close();
     }
@@ -250,9 +263,14 @@ void DistributedAllocator::outputResult(const std::string& fName) {
   }
   if (rank_ == 0) {
     std::cout << " ... Finish. " << std::endl;
-    std::cout << "<<<< The Partitioned Graph is in " << outfile_name << " >>>>"<< std::endl;
+    std::cout << "<<<< The Partitioned Graph is in "
+              << outfile_name
+              << " >>>>"
+              << std::endl;
   }
-  if (VERBOSE) Profiler::Output = (MPI_Wtime() - Profiler::Start);
+  if (VERBOSE) {
+    Profiler::Output = (MPI_Wtime() - Profiler::Start);
+  }
 };
 
 EdgeNum DistributedAllocator::numReplica() {
@@ -266,8 +284,12 @@ EdgeNum DistributedAllocator::numReplica() {
 
   EdgeNum localReplica = verts.size();
   EdgeNum numReplica;
-  MPI_Allreduce(&localReplica, &numReplica, 1, MPI_EDGE_NUM, MPI_SUM, MPI_COMM_WORLD);
-
+  MPI_Allreduce(&localReplica,
+                &numReplica,
+                1,
+                MPI_EDGE_NUM,
+                MPI_SUM,
+                MPI_COMM_WORLD);
   return numReplica;
 };
 
@@ -284,12 +306,19 @@ EdgeNum DistributedAllocator::numLocalReplica() {
 EdgeNum DistributedAllocator::numInitReplica() {
   std::unordered_set<VertT> verts;
   verts.reserve(graph_->numVertices() / rankSize_);
-  for (auto it = graph_->beginNeighbors(); it != graph_->endNeighbors(); ++it) {
+  for (auto it = graph_->beginNeighbors();
+            it != graph_->endNeighbors();
+            ++it) {
     verts.insert(*it);
   }
   EdgeNum localReplica = verts.size();
   EdgeNum numReplica;
-  MPI_Allreduce(&localReplica, &numReplica, 1, MPI_EDGE_NUM, MPI_SUM, MPI_COMM_WORLD);
+  MPI_Allreduce(&localReplica,
+                &numReplica,
+                1,
+                MPI_EDGE_NUM,
+                MPI_SUM,
+                MPI_COMM_WORLD);
 
   return numReplica;
 };
@@ -297,7 +326,12 @@ EdgeNum DistributedAllocator::numInitReplica() {
 double DistributedAllocator::balanceQuality() {
   EdgeNum maxEdge = 0;
   EdgeNum local =  graph_->allocDirectedEdges(rank_);
-  MPI_Allreduce(&local, &maxEdge, 1, MPI_EDGE_NUM, MPI_MAX, MPI_COMM_WORLD);
+  MPI_Allreduce(&local,
+                &maxEdge,
+                1,
+                MPI_EDGE_NUM,
+                MPI_MAX,
+                MPI_COMM_WORLD);
 
   EdgeNum average = 0;
   for (int r = 0; r < rankSize_; ++r) {

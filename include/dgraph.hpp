@@ -13,9 +13,9 @@
 
 #include <algorithm>
 #include <atomic>
-#include <bitset>
 #include <cmath>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <limits.h>
 #include <math.h>
@@ -170,6 +170,7 @@ class DistributedGraph {
                                    endNeighbors(src),
                                    dst);
     if (*ret == dst) return ret;
+    return {};
   };
 
   EdgeNum numReplica() {
@@ -458,13 +459,19 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
             /* buffer send edges */
             if (!isReverseNe_[indexOfNeighbor(twohopDstItr)]) {
               locks[sharedRank].lock();
-              edgeBuf_[sharedRank].emplace_back(dst, twohopDst, isReverseNe_[indexOfNeighbor(twohopDstItr)]);
+              edgeBuf_[sharedRank].emplace_back(
+                  dst,
+                  twohopDst,
+                  isReverseNe_[indexOfNeighbor(twohopDstItr)]);
               locks[sharedRank].unlock();
             }
 
             if (!isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]) {
               locks[sharedRank].lock();
-              edgeBuf_[sharedRank].emplace_back(twohopDst, dst, isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]);
+              edgeBuf_[sharedRank].emplace_back(
+                  twohopDst,
+                  dst,
+                  isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]);
               locks[sharedRank].unlock();
             }
 
@@ -492,7 +499,10 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
               allocPartition_[indexOfNeighbor(twohopDstItr)] = sharedRank;
               if (!isReverseNe_[indexOfNeighbor(twohopDstItr)]) {
                 locks[sharedRank].lock();
-                edgeBuf_[sharedRank].emplace_back(dst, twohopDst, isReverseNe_[indexOfNeighbor(twohopDstItr)]);
+                edgeBuf_[sharedRank].emplace_back(
+                    dst,
+                    twohopDst,
+                    isReverseNe_[indexOfNeighbor(twohopDstItr)]);
                 locks[sharedRank].unlock();
               }
 
@@ -500,7 +510,10 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
               allocPartition_[indexOfNeighbor(twohopDstToDstItr)] = sharedRank;
               if (!isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]) {
                 locks[sharedRank].lock();
-                edgeBuf_[sharedRank].emplace_back(twohopDst, dst, isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]);
+                edgeBuf_[sharedRank].emplace_back(
+                    twohopDst,
+                    dst,
+                    isReverseNe_[indexOfNeighbor(twohopDstToDstItr)]);
                 locks[sharedRank].unlock();
               }
               ++twohopDstItr;
@@ -513,7 +526,8 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
             /* skip directed edge */
             VertT twohopDst = *twohopDstItr;
             ++twohopDstItr;
-            if (twohopDstItr != endNeighbors(dst) && *twohopDstItr == twohopDst) {
+            if ((twohopDstItr != endNeighbors(dst))
+                && (*twohopDstItr == twohopDst)) {
               ++twohopDstItr;
             }
           }
@@ -521,7 +535,8 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
           /* skip directed edge */
           VertT twohopDst = *twohopDstItr;
           ++twohopDstItr;
-          if (twohopDstItr != endNeighbors(dst) && *twohopDstItr == twohopDst) {
+          if ((twohopDstItr != endNeighbors(dst))
+              && (*twohopDstItr == twohopDst)) {
             ++twohopDstItr;
           }
         }
@@ -529,7 +544,8 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
         /* skip directed edge */
         VertT twohopDst = *twohopDstItr;
         ++twohopDstItr;
-        if (twohopDstItr != endNeighbors(dst) && *twohopDstItr == twohopDst) {
+        if ((twohopDstItr != endNeighbors(dst))
+            && (*twohopDstItr == twohopDst)) {
           ++twohopDstItr;
         }
       }
@@ -544,7 +560,10 @@ void DistributedGraph::allocInBoundary(VPs& recDstRankPair, VertScoresBuf& buf) 
   }
 
   /* Sync Score */
-  auto f = [](const VertParti& r, const VertParti& l){ return r.id_ == l.id_ && r.parti_ == l.parti_;};
+  auto f =
+    [](const VertParti& r, const VertParti& l){
+      return (r.id_ == l.id_) && (r.parti_ == l.parti_);
+    };
   VPs syncVert(recDstRankPair.size());
   auto i = std::unique_copy(recDstRankPair.begin(), recDstRankPair.end(), syncVert.begin(), f);
   syncVert.erase(i, syncVert.end());
@@ -593,12 +612,12 @@ void DistributedGraph::updateInfo() {
   bool allocRest = true;
   for (auto it = numGlobalAllocDirectedEdgesPerRank_.begin();
        it != numGlobalAllocDirectedEdgesPerRank_.end(); ++it) {
-    if (it != min && *it < (numGlobalDirectedEdges_ / rankSize_)) {
+    if ((it != min) && (*it < (numGlobalDirectedEdges_ / rankSize_))) {
       allocRest = false;
     }
   }
 
-  if (allocRest || sum + *min < (numGlobalDirectedEdges_ / rankSize_)) {
+  if (allocRest || ((sum + *min) < (numGlobalDirectedEdges_ / rankSize_))) {
     int targetRank = min - numGlobalAllocDirectedEdgesPerRank_.begin();
     for (VertT localID = 0; localID < offSet_.size(); ++localID) {
       EdgeNum edgeItr = localID == 0 ? 0 : offSet_[localID - 1];
@@ -608,7 +627,10 @@ void DistributedGraph::updateInfo() {
           ++numLocalAllocDirectedEdgesPerRank_[targetRank];
           --countRest_;
           if (!isReverseNe_[edgeItr]) {
-            edgeBuf_[targetRank].emplace_back(MetaD::LtoG(localID), neighbor_[edgeItr], isReverseNe_[edgeItr]);
+            edgeBuf_[targetRank].emplace_back(
+                MetaD::LtoG(localID),
+                neighbor_[edgeItr],
+                isReverseNe_[edgeItr]);
           }
         }
         ++edgeItr;
@@ -666,7 +688,9 @@ void DistributedGraph::init(char* fileName, int rank, int rankSize, int numThr) 
                 MPI_COMM_WORLD);
 
   numGlobalDirectedEdges_ = 0;
-  for (auto& x: numDirectedEdgesPerRank_) { numGlobalDirectedEdges_ += x; };
+  for (auto& x: numDirectedEdgesPerRank_) {
+    numGlobalDirectedEdges_ += x;
+  };
 
   countRest_ = neighbor_.size();
 
@@ -684,7 +708,7 @@ void DistributedGraph::init(char* fileName, int rank, int rankSize, int numThr) 
 
   /* Random Seed */
   srand(RSEED);
-  randLocalID = rank_ == numGlobalVertices_ ? rank_ : (rand() * rank_) % offSet_.size();
+  randLocalID = (rank_ == numGlobalVertices_ ? rank_ : (rand() * rank_) % offSet_.size());
 
   /* Profile Mem Usage */
   if (VERBOSE && rank_ == 0) {
@@ -713,7 +737,11 @@ void DistributedGraph::constructGraphFromFile(char* fileName) {
   int rankSize = rankSize_;
   char* fileData;
   uint64_t startOffset;
-  if (rank_ == 0) std::cout << "  Open file: " << fileName << std::endl;
+  if (rank_ == 0) {
+    std::cout << "  Open file: "
+              << fileName
+              << std::endl;
+  }
   /* Read File */
   {
     MPI_File file;
@@ -723,7 +751,9 @@ void DistributedGraph::constructGraphFromFile(char* fileName) {
                               MPI_INFO_NULL,
                               &file);
     if (error) {
-      std::cerr << "fail to open file: " << fileName << std::endl;
+      std::cerr << "fail to open file: "
+                << fileName
+                << std::endl;
       exit(1);
     }
     MPI_Offset totalFileSize, localScanSize;
@@ -784,7 +814,9 @@ void DistributedGraph::constructGraphFromFile(char* fileName) {
   VertBuf vertexBuffer(rankSize);
   size_t fileLen = strlen(fileData);
   if (VERBOSE && rank_ == 0) {
-    std::cout << "  Finish reading file: size (Byte)" << fileLen << std::endl;
+    std::cout << "  Finish reading file: size (Byte)"
+              << fileLen
+              << std::endl;
   }
 
   for (auto& sndBuf: edgeSendBuf) {
@@ -830,18 +862,34 @@ void DistributedGraph::constructGraphFromFile(char* fileName) {
 
     if (VERBOSE) {
       if (rank_ == 0 && localNumEdges % (VertT) pow(2, scale) == 0) {
-        std::cout << "\r  Read edges counts: " << localNumEdges << " / " << fileLen / 15 << std::flush;
+        std::cout << "\r  Read edges counts: "
+                  << localNumEdges << " / "
+                  << fileLen / 15
+                  << std::flush;
         ++scale;
       }
     }
   }
   if (VERBOSE && rank == 0) {
     std::cout << std::endl;
-    std::cout << "  Finish reading edges: " << localNumEdges << " at rank 0" << std::endl;
+    std::cout << "  Finish reading edges: "
+              << localNumEdges
+              << " at rank 0"
+              << std::endl;
   }
   delete[] fileData;
-  MPI_Allreduce(&lEdgeNumOrg, &edgeNumOrg_, 1, MPI_EDGE_NUM, MPI_SUM, MPI_COMM_WORLD);
-  MPI_Allreduce(&localMaxVertID, &numGlobalVertices_, 1, MPI_VERT_T, MPI_MAX, MPI_COMM_WORLD);
+  MPI_Allreduce(&lEdgeNumOrg,
+                &edgeNumOrg_,
+                1,
+                MPI_EDGE_NUM,
+                MPI_SUM,
+                MPI_COMM_WORLD);
+  MPI_Allreduce(&localMaxVertID,
+                &numGlobalVertices_,
+                1,
+                MPI_VERT_T,
+                MPI_MAX,
+                MPI_COMM_WORLD);
 
   /* shuffle edges */
   std::vector<Edge> recEdgeBuf;

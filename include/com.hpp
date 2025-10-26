@@ -11,7 +11,8 @@
 #ifndef DISTRIBUTEDNE_COM_HPP
 #define DISTRIBUTEDNE_COM_HPP
 
-#include "type.hpp"
+#include <mpi.h>
+#include <vector>
 
 class Communicator {
   int rank_;
@@ -64,7 +65,12 @@ void Communicator::AlltoAll(std::vector<std::vector<T>>& snd,
   }
 
   uint64_t maxNum = 0;
-  MPI_Allreduce(&sumMsg, &maxNum, 1, MPI_UINT64_T, MPI_MAX, MPI_COMM_WORLD);
+  MPI_Allreduce(&sumMsg,
+                &maxNum,
+                1,
+                MPI_UINT64_T,
+                MPI_MAX,
+                MPI_COMM_WORLD);
 
   int numItr = maxNum / (MAX_BUFFER / sizeof(T)) + 1;
   if (maxNum > (MAX_BUFFER / sizeof(T))) {

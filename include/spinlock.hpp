@@ -12,6 +12,7 @@
 #define DISTRIBUTEDNE_SLOCK_HPP
 
 #include <atomic>
+#include <vector>
 
 class SLock {
   std::atomic_flag locked = ATOMIC_FLAG_INIT;

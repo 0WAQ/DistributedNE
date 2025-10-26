@@ -11,10 +11,9 @@
 #ifndef DISTRIBUTEDNE_TYPE_HPP
 #define DISTRIBUTEDNE_TYPE_HPP
 
-#include <iostream>
 #include <cmath>
 #include <deque>
-#include <math.h>
+#include <cmath>
 #include <limits>
 #include <vector>
 
@@ -45,7 +44,8 @@ struct VPair {
   VertT second_;
 
   VPair() {};
-  VPair(VertT first, VertT second): first_(first), second_(second) {};
+  VPair(VertT first, VertT second)
+    : first_(first), second_(second) {};
   VPair(const VPair& pair) {
     first_ = pair.first_;
     second_ = pair.second_;
@@ -78,7 +78,8 @@ struct VertParti {
   Partition parti_;
 
   VertParti() {};
-  VertParti(VertT first, Partition second): id_(first), parti_(second) {};
+  VertParti(VertT first, Partition second)
+    : id_(first), parti_(second) {};
   VertParti(const VertParti& vp) {
     id_ = vp.id_;
     parti_ = vp.parti_;
@@ -136,8 +137,10 @@ struct Edge {
   bool reverse_ = false;
 
   Edge() {};
-  Edge(VertT from, VertT to): from_(from), to_(to), reverse_(false) {};
-  Edge(VertT from, VertT to, bool isReverse): from_(from), to_(to), reverse_(isReverse) {};
+  Edge(VertT from, VertT to)
+    : from_(from), to_(to), reverse_(false) {};
+  Edge(VertT from, VertT to, bool isReverse)
+    : from_(from), to_(to), reverse_(isReverse) {};
 
   bool operator<(const Edge& r) const {
     if (from_ == r.from_ && to_ == r.to_) {

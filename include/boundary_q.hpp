@@ -11,12 +11,13 @@
 #ifndef DISTRIBUTEDNE_BOUNDARY_Q_HPP
 #define DISTRIBUTEDNE_BOUNDARY_Q_HPP
 
-#include <unordered_map>
-#include <map>
+#include <unordered_set>
 #include <parallel/algorithm>
 #include "type.hpp"
-#include "partition.hpp"
 
+/**
+ * 存储一个进程边界顶点(即已分配给当前进程, 但仍然有未处理的邻边的顶点)
+ */
 class BoundaryQueue {
   VertScores queue_;
   uint64_t idx_ = 0;
@@ -41,7 +42,10 @@ class BoundaryQueue {
   };
 
   void insert(VertScores& scores) {
-    auto cmp = [](const VertScore& r, const VertScore& l){ return r.score_ < l.score_;};
+    auto cmp =
+      [](const VertScore& r, const VertScore& l) {
+          return r.score_ < l.score_;
+        };
     std::sort(scores.begin(), scores.end(), cmp);
 
     VertScores newQueue_;

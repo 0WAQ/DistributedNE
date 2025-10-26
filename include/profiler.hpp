@@ -8,6 +8,9 @@
  *
  */
 
+#include <iomanip>
+#include <iostream>
+
 #ifndef DISTRIBUTEDNE_PROFILER_HPP
 #define DISTRIBUTEDNE_PROFILER_HPP
 
@@ -26,32 +29,45 @@ struct Profiler {
   static double Output;
 
   static void ProfileInit() {
-    std::cout << "| Total Time | Expand | Alc 1hop | Com Parti. | Alc 2hop | Com Score | Com Edges | Updt Bndry |";
+    std::cout << "| Total Time | Expand | Alc 1hop | Com Parti. "
+                 "| Alc 2hop | Com Score | Com Edges | Updt Bndry |";
   }
   static void Profile() {
-    int size = std::max((int) std::to_string(Expand + Alloc + ComRanks + AllocInBoundary + SyncScore + ComScore + ComEdges + UpdateInf + ClearBuf + UpdateBoundary).length(), 12);
-    std::cout << "|" << std::setw(size) << Expand + Alloc + ComRanks + AllocInBoundary + SyncScore + ComScore + ComEdges + UpdateInf + ClearBuf + UpdateBoundary;
+    int size = std::max(12,
+        (int)std::to_string(Expand + Alloc + ComRanks + AllocInBoundary
+                                + SyncScore + ComScore + ComEdges + UpdateInf
+                                + ClearBuf + UpdateBoundary).length());
+    std::cout << "|" << std::setw(size)
+              << Expand + Alloc + ComRanks + AllocInBoundary + SyncScore
+                 + ComScore + ComEdges + UpdateInf + ClearBuf + UpdateBoundary;
 
     size = std::max(8, (int)std::to_string(Expand).length());
-    std::cout << "|" << std::setw(size) << Expand;
+    std::cout << "|" << std::setw(size)
+              << Expand;
 
     size = std::max(10, (int)std::to_string(Alloc).length());
-    std::cout << "|" << std::setw(size) << Alloc;
+    std::cout << "|" << std::setw(size)
+              << Alloc;
 
     size = std::max(12, (int)std::to_string(ComRanks).length());
-    std::cout << "|" << std::setw(size) << ComRanks;
+    std::cout << "|" << std::setw(size)
+              << ComRanks;
 
     size = std::max(10, (int)std::to_string(AllocInBoundary).length());
-    std::cout << "|" << std::setw(size) << AllocInBoundary;
+    std::cout << "|" << std::setw(size)
+              << AllocInBoundary;
 
     size = std::max(11, (int)std::to_string(ComScore).length());
-    std::cout << "|" << std::setw(size) << ComScore;
+    std::cout << "|" << std::setw(size)
+              << ComScore;
 
     size = std::max(11, (int)std::to_string(ComEdges).length());
-    std::cout << "|" << std::setw(size) << ComEdges;
+    std::cout << "|" << std::setw(size)
+              << ComEdges;
 
     size = std::max(12, (int)std::to_string(UpdateBoundary).length());
-    std::cout << "|" << std::setw(size) << UpdateBoundary;
+    std::cout << "|" << std::setw(size)
+              << UpdateBoundary;
 
     std::cout << "|";
   };

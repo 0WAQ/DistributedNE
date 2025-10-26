@@ -11,16 +11,15 @@
 #ifndef DISTRIBUTEDNE_PARTITION_HPP
 #define DISTRIBUTEDNE_PARTITION_HPP
 
-#include <assert.h>
-#include <string.h>
-
-#include "type.hpp"
+#include <cstdint>
+#include <cassert>
+#include <cstring>
 
 #if !defined(MAX_NUM_PARTS)
 #define MAX_NUM_PARTS 1024
 #endif
 
-const int P_BITS_SIZE = MAX_NUM_PARTS/8/sizeof(uint64_t);
+const int P_BITS_SIZE = MAX_NUM_PARTS / 8 / sizeof(uint64_t);
 
 struct PartitionSet {
   uint64_t bitSet_[P_BITS_SIZE];
